@@ -76,7 +76,7 @@ func (cs *CustomsService) DeclareCustoms(voyageID domain.VoyageID, expectedVersi
 			fmt.Sprintf("manifest %s rolled back to v%d and frozen; version moved %d→%d during declaration", voyageID, m.Version, expectedVersion, actual))
 		cs.notify(domain.RoleCustoms, "manifest_conflict",
 			fmt.Sprintf("customs declaration for %s conflicted (expected v%d, was v%d); manifest frozen", voyageID, expectedVersion, actual))
-		return m, nil
+		return m, fmt.Errorf("%w: manifest version moved from %d to %d during declaration; rolled back and frozen", domain.ErrConflict, expectedVersion, actual)
 	}
 
 	cutoff, ok := v.LoadingCutoff()
