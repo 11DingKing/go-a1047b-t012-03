@@ -76,7 +76,13 @@ func (cs *CustomsService) DeclareCustoms(voyageID domain.VoyageID, expectedVersi
 			fmt.Sprintf("manifest %s rolled back to v%d and frozen; version moved %d→%d during declaration", voyageID, m.Version, expectedVersion, actual))
 		cs.notify(domain.RoleCustoms, "manifest_conflict",
 			fmt.Sprintf("customs declaration for %s conflicted (expected v%d, was v%d); manifest frozen", voyageID, expectedVersion, actual))
-		return m, nil
+		// The declaration failed: the manifest version moved on during the
+		// in-flight declare, so the system rolled back, froze loading, and now
+		// requires dual confirmation. Report the failure (not success) via the
+		// version-conflict sentinel so callers route into recovery. The rolled
+		// back, frozen manifest is still returned alongside the error.
+		return m, fmt.Errorf("%w: manifest %s version conflict (expected v%d, was v%d); rolled back to v%d and frozen, dual confirmation required",
+			domain.ErrConflict, voyageID, expectedVersion, actual, m.Version)
 	}
 
 	cutoff, ok := v.LoadingCutoff()
